@@ -1,0 +1,29 @@
+{
+  "name": "lyrics-generator",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Procedural, genre-aware lyrics steered by Plutchik's emotion star and fitted to audiobus-input-composer songs",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "packageManager": "pnpm@12.29.0",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "check": "tsc --noEmit",
+    "test": "vitest run",
+    "lyrics": "vite-node scripts/print-song.ts"
+  },
+  "dependencies": {
+    "audiobus-input-composer": "github:designerzen/audiobus-input-composer"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "happy-dom": "^21.0.4",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vite-node": "^6.0.0",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lyric Composer</title>
+  <meta name="description" content="Procedural, genre-aware lyrics steered by Plutchik's emotion star and sung to the AudioBus composer's melodies.">
+  <link rel="stylesheet" href="./src/ui/styles.css">
+</head>
+<body>
+  <header class="masthead">
+    <div>
+      <p class="eyebrow">AudioBus · Lyric composer</p>
+      <h1>Words that follow the music</h1>
+    </div>
+    <p class="lede">Pick a feeling on Plutchik's star and a genre. The composer writes the song; the lyricist writes words to its melody, rhymes them in the genre's style and brings the chorus back when the music does.</p>
+  </header>
+
+  <main class="stage">
+    <section class="instrument-col" aria-label="Music">
+      <audiobus-composer id="composer"></audiobus-composer>
+    </section>
+
+    <section class="lyrics-col" aria-labelledby="song-title">
+      <div class="lyric-controls">
+        <label class="field">Voice
+          <select id="voice"></select>
+        </label>
+        <label class="field">Hook idea
+          <input id="theme" type="text" placeholder="e.g. harbour lights" maxlength="60" autocomplete="off">
+        </label>
+        <div class="field">
+          <span class="field-label" id="words-label">Words</span>
+          <div class="row">
+            <input id="lyric-seed" type="text" aria-labelledby="words-label" placeholder="same as music seed" maxlength="60" autocomplete="off">
+            <button id="new-words" type="button" title="Keep the music, write new words">New words</button>
+          </div>
+        </div>
+      </div>
+
+      <article class="sheet" id="sheet">
+        <header class="sheet-head">
+          <p class="kicker" id="kicker"></p>
+          <h2 id="song-title">Untitled</h2>
+          <ul class="palette" id="palette" aria-label="Recurring words"></ul>
+        </header>
+        <div id="sections" class="sections" aria-live="off"></div>
+      </article>
+
+      <div class="exports" role="group" aria-label="Export lyrics">
+        <button id="copy" type="button">Copy lyrics</button>
+        <button id="dl-txt" type="button">Lyric sheet .txt</button>
+        <button id="dl-lrc" type="button">Timed .lrc</button>
+        <button id="dl-kar" type="button">Karaoke MIDI .kar</button>
+        <button id="dl-json" type="button">Score .json</button>
+        <span id="status" class="status" role="status"></span>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="./src/ui/main.ts"></script>
+</body>
+</html>
