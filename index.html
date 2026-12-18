@@ -23,7 +23,7 @@
 
     <section class="lyrics-col" aria-labelledby="song-title">
       <div class="lyric-controls">
-        <label class="field">Voice
+        <label class="field">Lyric style
           <select id="voice"></select>
         </label>
         <label class="field">Hook idea
@@ -38,6 +38,11 @@
         </div>
       </div>
 
+      <div class="vocal-strip">
+        <label><input id="sing" type="checkbox" checked> Sing with Chimera</label>
+        <label>Vocal level <input id="level" type="range" min="0" max="150" value="85"></label>
+        <small id="vocal-status" role="status"></small>
+      </div>
       <article class="sheet" id="sheet">
         <header class="sheet-head">
           <p class="kicker" id="kicker"></p>

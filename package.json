@@ -16,7 +16,8 @@
     "lyrics": "vite-node scripts/print-song.ts"
   },
   "dependencies": {
-    "audiobus-input-composer": "github:designerzen/audiobus-input-composer"
+    "audiobus-input-composer": "github:designerzen/audiobus-input-composer",
+    "audiobus-output-chimera": "github:designerzen/audiobus-output-chimera"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

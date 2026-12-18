@@ -1,5 +1,17 @@
 # Lyrics generator
 
+Press Play to hear [Chimera](https://github.com/designerzen/audiobus-output-chimera)
+sing over the composer's band. Toggle **Sing with Chimera** for instrumental playback
+or adjust **Vocal level** while listening. Lyric style controls the writing.
+Rap follows the syllable grid using melody pitches, falling back to the tonic
+when there is no melody. The singer uses English pronunciation rules until
+CMUdict loads. Vocal audio is live only. Exports keep their existing formats.
+
+AudioWorklet requires HTTPS or localhost. The app uses Chimera's standalone
+engine and singer, so the audiobus host peer is unnecessary. See the bundled
+[Chimera](public/LICENSE-chimera) and [CMUdict](public/LICENSE-cmudict) notices.
+
+
 Procedural song lyrics that fit the music made by [audiobus-input-composer](https://github.com/designerzen/audiobus-input-composer). You pick a feeling on the composer's Plutchik emotion star and a genre. The composer writes the song, and the lyricist writes words to that song's melody, in the genre's style.
 
 The lyrics follow the same score the composer plays and exports:

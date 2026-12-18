@@ -181,6 +181,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+overrides:
+  audiobus-output-chimera>audiobus:peer: '-'
+
 importers:
 
   .:
@@ -188,6 +191,9 @@ importers:
       audiobus-input-composer:
         specifier: github:designerzen/audiobus-input-composer
         version: https://codeload.github.com/designerzen/audiobus-input-composer/tar.gz/e1043df69846b6cbd6df300b2ae02a5074eb50ab
+      audiobus-output-chimera:
+        specifier: github:designerzen/audiobus-output-chimera
+        version: https://codeload.github.com/designerzen/audiobus-output-chimera/tar.gz/8927bab99a8cfad28ff69172d82c6667f2f25492
     devDependencies:
       '@types/node':
         specifier: ^26.6.12
@@ -487,6 +493,10 @@ packages:
     resolution: {gitHosted: true, integrity: sha512-SoBG7vG7rICY3e3Y+xeoeDkRvpNPsaGAqggH5W5FyYb9f/bdSGJdK2+O2y+BRNrIUlk51FxtOZNFHZEyEPRFKw==, tarball: https://codeload.github.com/designerzen/audiobus-input-composer/tar.gz/e1043df69846b6cbd6df300b2ae02a5074eb50ab}
     version: 0.7.0
     engines: {node: '>=22.12'}
+
+  audiobus-output-chimera@https://codeload.github.com/designerzen/audiobus-output-chimera/tar.gz/8927bab99a8cfad28ff69172d82c6667f2f25492:
+    resolution: {gitHosted: true, integrity: sha512-wPdochBJMmDwk4uGzvjWdkAli8uVDB/VVwJSc1rpAXE5zTYEf32LyLKrmx3hnel2qUsVjOihsqFoxOtV3rSrDQ==, tarball: https://codeload.github.com/designerzen/audiobus-output-chimera/tar.gz/8927bab99a8cfad28ff69172d82c6667f2f25492}
+    version: 0.1.0
 
   buffer-image-size@0.6.4:
     resolution: {integrity: sha512-nEh+kZOPY1w+gcCMobZ6ETUp9WfibndnosbpwB1iJk/8Gt5ZF2bhS6+B6bPYz424KtwsR6Rflc3tCz1/ghX2dQ==}
@@ -946,6 +956,8 @@ snapshots:
   assertion-error@2.0.1: {}
 
   audiobus-input-composer@https://codeload.github.com/designerzen/audiobus-input-composer/tar.gz/e1043df69846b6cbd6df300b2ae02a5074eb50ab: {}
+
+  audiobus-output-chimera@https://codeload.github.com/designerzen/audiobus-output-chimera/tar.gz/8927bab99a8cfad28ff69172d82c6667f2f25492: {}
 
   buffer-image-size@0.6.4:
     dependencies:

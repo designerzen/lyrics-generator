@@ -281,3 +281,7 @@ body.playing .line.active .scheme { outline: 1px solid var(--emo); }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; scroll-behavior: auto !important; }
 }
+
+.vocal-strip, .vocal-strip label { display: flex; align-items: center; gap: 8px; }
+.vocal-strip { flex-wrap: wrap; gap: 8px 20px; padding: 10px 18px; font-size: .85rem; border-bottom: 1px solid var(--line); }
+.vocal-strip input { width: auto; accent-color: var(--accent); margin: 0; padding: 0; }

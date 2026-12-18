@@ -1,3 +1,4 @@
+import { installVocals } from './vocals.js';
 import 'audiobus-input-composer/component';
 import {
   compose, EMOTIONS, PARTS, COMPOSER_CONTROL_CHANGE, COMPOSER_NOTE, COMPOSER_PHRASE, COMPOSER_STATE_CHANGE,
@@ -11,6 +12,7 @@ import { hashString } from '../rng.js';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const composer = $<AudioBusComposer>('composer');
+const vocals = installVocals(composer);
 const voiceSelect = $<HTMLSelectElement>('voice');
 const themeInput = $<HTMLInputElement>('theme');
 const seedInput = $<HTMLInputElement>('lyric-seed');
@@ -194,6 +196,7 @@ function replaceSection(section: LyricSection): HTMLElement {
 // ---------- following a performance ----------
 function onPhrase(phrase: Phrase): void {
   const section = session.phrase(phrase);
+  vocals.phrase(phrase, section);
   refreshSong();
   const node = replaceSection(section);
   sectionsEl.querySelectorAll('.lyric-section.current').forEach(n => n.classList.remove('current'));
@@ -206,6 +209,7 @@ function onPhrase(phrase: Phrase): void {
 }
 
 function onNote(record: DispatchRecord): void {
+  vocals.note(record);
   const on = (record.bytes[0] & 0xf0) === 0x90 && (record.bytes[2] ?? 0) > 0;
   if (!on) return;
   const spans = noteMap.get(record.eventId);
@@ -291,7 +295,7 @@ composer.addEventListener(COMPOSER_STATE_CHANGE, e => {
   if (detail.playing === playing) return;
   playing = detail.playing;
   document.body.classList.toggle('playing', playing);
-  if (!playing) { clearLights(); rewrite(); }
+  if (!playing) { vocals.stop(); clearLights(); rewrite(); }
 });
 
 // ---------- start ----------
