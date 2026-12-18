@@ -17,7 +17,8 @@
   },
   "dependencies": {
     "audiobus-input-composer": "github:designerzen/audiobus-input-composer",
-    "audiobus-output-chimera": "github:designerzen/audiobus-output-chimera"
+    "audiobus-output-chimera": "github:designerzen/audiobus-output-chimera",
+    "mediabunny": "^1.66.8"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

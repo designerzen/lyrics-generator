@@ -1,3 +1,4 @@
+import { audition, recordMix } from './mix.js';
 import { installVocals } from './vocals.js';
 import 'audiobus-input-composer/component';
 import {
@@ -30,7 +31,13 @@ let currentKey: number | undefined;
 let currentEvents = new Set<string>();
 
 // ---------- settings in the URL, so a link brings back the same song and words ----------
-const MUSIC_KEYS = ['seed', 'genre', 'emotion', 'intensity', 'energy', 'tempo', 'root', 'mode', 'algorithm', 'meter', 'form', 'songLength'] as const;
+const MUSIC_KEYS = ['seed', 'genre', 'emotion', 'intensity', 'energy', 'tempo', 'root', 'mode', 'algorithm', 'meter', 'form', 'songLength', 'swing', 'bars', 'exploration', 'variation', 'tuning', 'groove', 'dynamics', 'transitions'] as const;
+
+const complex = ['cycles', 'pinned', 'motif', 'genreMix', 'algorithmMix'] as const;
+const sounds = $<HTMLInputElement>('sounds');
+const sing = $<HTMLInputElement>('sing');
+const level = $<HTMLInputElement>('level');
+const bandLevel = composer.shadowRoot?.querySelector<HTMLInputElement>('[name="volume"]');
 
 function readHash(): { music: Partial<ComposerOptions>; lyrics: LyricOptions } {
   const params = new URLSearchParams(location.hash.slice(1));
@@ -38,10 +45,21 @@ function readHash(): { music: Partial<ComposerOptions>; lyrics: LyricOptions } {
   for (const key of MUSIC_KEYS) {
     const value = params.get(key);
     if (value === null) continue;
-    music[key] = ['intensity', 'energy', 'tempo', 'root'].includes(key) ? Number(value) : value;
+    music[key] = ['intensity', 'energy', 'tempo', 'root', 'swing', 'bars', 'exploration', 'variation', 'dynamics'].includes(key) ? Number(value) : value;
+  }
+  for (const key of complex) {
+    const raw = params.get(key);
+    if (raw) try { music[key] = JSON.parse(raw); } catch { /* Ignore incomplete links. */ }
+  }
+  sounds.value = (params.get('sounds') ?? '').slice(0, 500);
+  sing.checked = params.get('sing') !== '0';
+  level.value = params.get('level') ?? '85';
+  if (bandLevel && params.has('band')) {
+    bandLevel.value = params.get('band')!;
+    audition(composer).band.volume = bandLevel.valueAsNumber;
   }
   const parts = params.get('parts');
-  if (parts) music.parts = parts.split(',').filter(p => (PARTS as readonly string[]).includes(p));
+  if (parts !== null) music.parts = parts.split(',').filter(p => (PARTS as readonly string[]).includes(p));
   return {
     music: music as Partial<ComposerOptions>,
     lyrics: { voice: (params.get('voice') as VoiceId) || undefined, lyricSeed: params.get('words') || undefined, theme: params.get('hook') || undefined },
@@ -52,11 +70,17 @@ function writeHash(): void {
   const o = composer.options;
   const params = new URLSearchParams();
   for (const key of MUSIC_KEYS) if (o[key] !== undefined) params.set(key, String(o[key]));
+  for (const key of complex) if (o[key] !== undefined) params.set(key, JSON.stringify(o[key]));
+  if (sounds.value.trim()) params.set('sounds', sounds.value.trim());
+  params.set('sing', sing.checked ? '1' : '0');
+  params.set('level', level.value);
+  if (bandLevel) params.set('band', bandLevel.value);
   params.set('parts', o.parts.join(','));
   const l = lyricOptions();
   if (l.voice) params.set('voice', l.voice);
   if (l.lyricSeed) params.set('words', l.lyricSeed);
   if (l.theme) params.set('hook', l.theme);
+  $('share-url').hidden = true;
   history.replaceState(null, '', `#${params}`);
 }
 
@@ -263,6 +287,78 @@ $('dl-kar').addEventListener('click', () => {
   download(`${fileBase()}.kar`, songToKaraokeMidi(planned.song(composer.options), score) as Uint8Array<ArrayBuffer>, 'audio/midi');
 });
 
+const trackStatus = $('track-status');
+async function share(native: boolean) {
+  writeHash();
+  const url = location.href;
+  if (native && navigator.share) {
+    try { await navigator.share({ title: song.title, url }); return; }
+    catch (error) { if ((error as Error).name === 'AbortError') return; }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    trackStatus.textContent = 'Track link copied.';
+  } catch {
+    const field = $<HTMLInputElement>('share-url');
+    field.hidden = false;
+    field.value = url;
+    field.select();
+    trackStatus.textContent = 'Copy the selected link.';
+  }
+}
+$('share').onclick = () => void share(true);
+$('copy-link').onclick = () => void share(false);
+for (const control of [sing, level, bandLevel, sounds]) control?.addEventListener('change', writeHash);
+window.addEventListener('hashchange', () => location.reload());
+
+const save = $<HTMLButtonElement>('save-audio');
+let recording: Awaited<ReturnType<typeof recordMix>> | undefined;
+let filename = '';
+async function finishRecording(cancel = false) {
+  const take = recording;
+  if (!take) return;
+  recording = undefined;
+  save.disabled = true;
+  trackStatus.textContent = 'Finishing WAV…';
+  try {
+    const data = await take.finish(cancel);
+    if (cancel || !data?.byteLength) throw Error('No recording');
+    download(filename, data, 'audio/wav');
+    trackStatus.textContent = 'WAV downloaded.';
+  } catch {
+    trackStatus.textContent = 'Could not save audio. Try again in a supported browser.';
+  } finally {
+    save.disabled = false;
+    save.textContent = 'Save as WAV';
+  }
+}
+save.onclick = async () => {
+  if (recording) { composer.stop(); void finishRecording(); return; }
+  const { band, internal } = audition(composer);
+  if (!internal) { trackStatus.textContent = 'Select the internal browser output to save audio.'; return; }
+  if (composer.playing) composer.stop();
+  save.disabled = true;
+  trackStatus.textContent = 'Preparing audio…';
+  try {
+    await band.resume();
+    await vocals.prepare();
+    filename = fileBase() + '.wav';
+    recording = await recordMix(band, vocals.vocalBus(band.context));
+    const take = recording;
+    void take.error.catch(() => { if (recording === take) void finishRecording(true); });
+    await composer.start();
+    if (!composer.playing) throw Error('Playback failed');
+    save.textContent = 'Finish WAV';
+    save.disabled = false;
+    trackStatus.textContent = 'Recording in real time. Keep this tab visible.';
+  } catch (error) {
+    console.error(error);
+    await finishRecording(true);
+    save.disabled = false;
+    trackStatus.textContent = 'Recording unavailable. Check browser audio support.';
+  }
+};
+
 // ---------- controls ----------
 function fillVoices(): void {
   const auto = VOICES[GENRE_VOICE[composer.options.genre]].label;
@@ -295,7 +391,7 @@ composer.addEventListener(COMPOSER_STATE_CHANGE, e => {
   if (detail.playing === playing) return;
   playing = detail.playing;
   document.body.classList.toggle('playing', playing);
-  if (!playing) { vocals.stop(); clearLights(); rewrite(); }
+  if (!playing) { void finishRecording(); vocals.stop(); clearLights(); rewrite(); }
 });
 
 // ---------- start ----------

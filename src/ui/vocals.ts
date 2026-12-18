@@ -1,3 +1,5 @@
+import type { AudioBusComposer } from 'audiobus-input-composer/component';
+import { audition } from './mix.js';
 import type { DispatchRecord, Phrase } from 'audiobus-input-composer';
 import { Singer } from 'audiobus-output-chimera/singer';
 import { initChimera, chimeraModule, lyricsToSyllables, loadDictionary } from 'audiobus-output-chimera/engine';
@@ -7,18 +9,53 @@ import type { LyricSection } from '../song.js';
 type Phone = ReturnType<typeof lyricsToSyllables>[number];
 interface Cue { start: number; end: number; pitch: number; velocity: number; phone: Phone }
 
-export function vocalPlan(section: LyricSection, phrase: Phrase): Cue[] {
+export function pronunciations(text: string) {
+  const overrides = new Map<string, string>();
+  for (const entry of text.toLowerCase().replaceAll('’', "'").split(',')) {
+    const match = /^\s*([a-z'-]+)\s*=\s*([a-z'-]+(?: +[a-z'-]+){0,5})\s*$/.exec(entry);
+    if (match) overrides.set(match[1], match[2]);
+  }
+  return overrides;
+}
+
+// Only the singer sees these substitutions. Prefer common lyrical senses.
+export function sungWord(word: string, previous: string, next: string, overrides: Map<string, string>) {
+  const custom = overrides.get(word);
+  if (custom) return custom;
+  if (word === 'bass' && next !== 'fish') return 'base';
+  if (word === 'tears' && !['apart', 'down', 'through', 'up'].includes(next)) return 'tiers';
+  if (word === 'tear' && ['a', 'one', 'each', 'every', 'last', 'single', 'another'].includes(previous)) return 'tier';
+  if (word === 'wind' && ['up', 'down', 'around'].includes(next)) return 'whined';
+  if (word === 'read' && ['have', 'had', 'already', 'once', "i've"].includes(previous)) return 'red';
+  if (word === 'lead' && ['heavy', 'molten'].includes(previous)) return 'led';
+  return word;
+}
+
+export function vocalPlan(section: LyricSection, phrase: Phrase, sounds = ''): Cue[] {
+  const overrides = pronunciations(sounds);
   const notes = new Map(phrase.events.map(n => [n.id, n]));
   const melody = phrase.events.filter(n => n.part === 'melody');
   const cues: Cue[] = [];
   for (const line of section.lines.flatMap(l => l.echo ? [l, l.echo] : [l])) {
     // Reconcile dictionary and spelling counts per word so a mismatch never shifts later words.
     const slots = line.syllables;
-    for (let i = 0; i < slots.length;) {
+    const words: string[] = [];
+    let spelling = '';
+    for (const slot of slots) {
+      spelling += slot.text;
+      if (slot.wordEnd) {
+        words.push(spelling.toLowerCase().replaceAll('’', "'"));
+        spelling = '';
+      }
+    }
+    for (let i = 0, index = 0; i < slots.length; index++) {
       let j = i + 1;
       while (j < slots.length && !slots[j - 1].wordEnd) j++;
       const word = slots.slice(i, j);
-      const phones = lyricsToSyllables(word.map(s => s.text).join(''));
+      const original = words[index] ?? word.map(s => s.text).join('');
+      const variant = sungWord(original, words[index - 1], words[index + 1], overrides);
+      let phones = lyricsToSyllables(variant);
+      if (!phones.length && variant !== original) phones = lyricsToSyllables(original);
       i = j;
       if (!phones.length) continue;
       const start = word[0].start, last = word.at(-1)!;
@@ -45,10 +82,18 @@ export function vocalPlan(section: LyricSection, phrase: Phrase): Cue[] {
   return cues.sort((a, b) => a.start - b.start);
 }
 
-export function installVocals(composer: HTMLElement) {
+export function installVocals(composer: AudioBusComposer) {
   const enabled = document.querySelector<HTMLInputElement>('#sing')!;
   const level = document.querySelector<HTMLInputElement>('#level')!;
   const status = document.querySelector<HTMLElement>('#vocal-status')!;
+  const sounds = document.querySelector<HTMLInputElement>('#sounds')!;
+  async function english() {
+    await initChimera();
+    try { await loadDictionary(); status.textContent = 'English dictionary ready'; }
+    catch { status.textContent = 'Dictionary unavailable · using spelling rules'; }
+  }
+  // Load before the first gesture so the opening phrase gets the same pronunciations as repeats.
+  if (typeof AudioContext !== 'undefined') void english().catch(() => {});
   let context: AudioContext | undefined, gain: GainNode | undefined, singer: Singer | undefined;
   let phrase: Phrase | undefined, section: LyricSection | undefined;
   let cues: Cue[] = [], cursor = 0, held: Cue | undefined;
@@ -70,21 +115,34 @@ export function installVocals(composer: HTMLElement) {
   }
   function plan() {
     if (!phrase || !section || !singer) return;
-    cues = vocalPlan(section, phrase);
+    cues = vocalPlan(section, phrase, sounds.value);
     singer.setSyllables(cues.map(c => c.phone), 0);
     cursor = 0;
   }
-  async function prepare() {
+  let loading: Promise<void> | undefined;
+  function prepare() {
+    if (!enabled.checked) return Promise.resolve();
+    if (singer) return context!.resume();
+    return loading ??= initialize().finally(() => { loading = undefined; });
+  }
+  function vocalBus(ctx: AudioContext) {
+    if (!gain) {
+      gain = ctx.createGain();
+      gain.connect(ctx.destination);
+    }
+    return gain;
+  }
+  async function initialize() {
     if (!enabled.checked) return;
-    if (context) { await context.resume(); return; }
-    const ctx = context = new AudioContext();
-    await Promise.all([ctx.resume(), initChimera(), ctx.audioWorklet.addModule(worklet)]);
+    const { band } = audition(composer);
+    await band.resume();
+    const ctx = context = band.context;
+    await Promise.all([ctx.resume(), english(), ctx.audioWorklet.addModule(worklet)]);
     const node = new AudioWorkletNode(ctx, 'chimera', { numberOfInputs: 0, outputChannelCount: [2],
       processorOptions: { module: chimeraModule() } });
     node.onprocessorerror = fail;
     node.port.onmessage = e => { if (e.data.type === 'error') fail(e.data.message); };
-    gain = ctx.createGain();
-    node.connect(gain).connect(ctx.destination);
+    node.connect(vocalBus(ctx));
     volume();
     const body = { female: 1, child: 0 };
     node.port.postMessage({ type: 'body', body });
@@ -93,7 +151,6 @@ export function installVocals(composer: HTMLElement) {
       release: tag => node.port.postMessage({ type: 'release', tag }),
     }, () => ({ body, vibrato: 30 }));
     plan();
-    void loadDictionary().catch(() => { status.textContent = 'Using rule-based pronunciation'; });
   }
   const unlock = () => { void prepare().catch(fail); };
   composer.addEventListener('pointerdown', unlock, true);
@@ -120,6 +177,8 @@ export function installVocals(composer: HTMLElement) {
   }
   return {
     stop,
+    prepare,
+    vocalBus,
     phrase(p: Phrase, s: LyricSection) {
       // Transport.start dispatches beat zero before announcing the phrase.
       // Live bar revisions keep the current transport position.

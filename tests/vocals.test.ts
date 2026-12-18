@@ -1,15 +1,24 @@
+import { gunzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { runInNewContext } from 'node:vm';
 import { expect, it } from 'vitest';
-import { initChimera, chimeraModule } from 'audiobus-output-chimera/engine';
+import { initChimera, chimeraModule, setDictionaryText, lyricsToSyllables } from 'audiobus-output-chimera/engine';
 import { Singer } from 'audiobus-output-chimera/singer';
 import { writeSong } from '../src/song.js';
-import { vocalPlan } from '../src/ui/vocals.js';
+import { vocalPlan, pronunciations, sungWord } from '../src/ui/vocals.js';
 
 it('renders fitted lyrics through the Chimera worklet at melody pitches', async () => {
   const resolve = createRequire(import.meta.url).resolve;
   await initChimera(readFileSync(resolve('audiobus-output-chimera/chimera.wasm')));
+  setDictionaryText(gunzipSync(readFileSync('node_modules/audiobus-output-chimera/data/cmudict.txt.gz')).toString());
+  const ipa = (word: string) => lyricsToSyllables(word).flatMap(s => [...s.onset, s.nucleus, ...s.coda]).map(s => s.ipa).join('');
+  expect(['love', 'through', 'said'].map(ipa)).toEqual(['lʌv', 'θɹu', 'sɛd']);
+  const custom = pronunciations('read=reed, bad entry, BASS = base');
+  expect(ipa(sungWord('read', 'had', 'it', custom))).toBe('ɹid');
+  expect(ipa(sungWord('read', 'had', 'it', new Map()))).toBe('ɹɛd');
+  expect(ipa(sungWord('tear', 'a', 'falls', custom))).toBe('tiɹ');
+  expect(ipa(sungWord('tear', 'we', 'apart', custom))).toBe('tɛɹ');
   const { song, score } = writeSong({ form: 'song', seed: 'sing', genre: 'waltz' });
   const verse = score.phrases[1];
   const cues = vocalPlan(song.sections[1], verse);

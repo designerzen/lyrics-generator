@@ -4,8 +4,18 @@ Press Play to hear [Chimera](https://github.com/designerzen/audiobus-output-chim
 sing over the composer's band. Toggle **Sing with Chimera** for instrumental playback
 or adjust **Vocal level** while listening. Lyric style controls the writing.
 Rap follows the syllable grid using melody pitches, falling back to the tonic
-when there is no melody. The singer uses English pronunciation rules until
-CMUdict loads. Vocal audio is live only. Exports keep their existing formats.
+when there is no melody. The singer loads CMUdict before planning vocals, with spelling rules as a fallback.
+Open **Pronunciation** to enter sound-alikes such as `read=red, wind=whined`.
+Each replacement applies to every occurrence from the next phrase, including WAV
+recordings. Shared links carry the overrides. Written lyrics stay unchanged. **Save as WAV** starts a fresh performance and records the internal band and
+vocals locally in real time with Mediabunny. Keep the tab visible. A full song
+downloads automatically at the end. Use **Finish WAV** to end a loop or save
+a shorter take. Stereo 16-bit WAV uses about 11 MB per minute.
+
+**Share track** opens the device share sheet when available. **Copy link**
+copies a URL containing the song settings, lyric seed, hook and mix levels.
+Anyone with the link can read those settings and regenerate the song. The link
+does not upload audio or replay live edits. Send the WAV for the exact take.
 
 AudioWorklet requires HTTPS or localhost. The app uses Chimera's standalone
 engine and singer, so the audiobus host peer is unnecessary. See the bundled

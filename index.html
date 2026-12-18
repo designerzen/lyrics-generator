@@ -41,6 +41,12 @@
       <div class="vocal-strip">
         <label><input id="sing" type="checkbox" checked> Sing with Chimera</label>
         <label>Vocal level <input id="level" type="range" min="0" max="150" value="85"></label>
+        <details class="pronunciation">
+          <summary>Pronunciation</summary>
+          <label for="sounds">Sing these words differently</label>
+          <input id="sounds" type="text" placeholder="read=red, sea=see, tear=tier" maxlength="500" spellcheck="false" autocomplete="off">
+          <small>Use sound-alike words, separated by commas. Applies from the next phrase. Lyrics stay unchanged.</small>
+        </details>
         <small id="vocal-status" role="status"></small>
       </div>
       <article class="sheet" id="sheet">
@@ -53,6 +59,11 @@
       </article>
 
       <div class="exports" role="group" aria-label="Export lyrics">
+        <button id="save-audio" type="button" title="Record from the beginning in real time">Save as WAV</button>
+        <button id="share" type="button">Share track</button>
+        <button id="copy-link" type="button">Copy link</button>
+        <input id="share-url" aria-label="Track URL" readonly hidden>
+        <span id="track-status" class="status" role="status"></span>
         <button id="copy" type="button">Copy lyrics</button>
         <button id="dl-txt" type="button">Lyric sheet .txt</button>
         <button id="dl-lrc" type="button">Timed .lrc</button>

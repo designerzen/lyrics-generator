@@ -8,7 +8,7 @@ describe('page', () => {
   it('writes the song for the composer, follows a phrase and lights the sung syllable', async () => {
     const html = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8');
     document.body.innerHTML = /<body>([\s\S]*)<\/body>/.exec(html)![1].replace(/<script[\s\S]*?<\/script>/g, '');
-    location.hash = '#seed=ui-test&genre=waltz&emotion=sadness&intensity=0.66';
+    location.hash = '#seed=ui-test&genre=waltz&emotion=sadness&intensity=0.66&sing=0&level=62&band=0.47&swing=0.15&hook=river+song';
     await import('../src/ui/main.js');
 
     const composer = document.getElementById('composer') as HTMLElement & { options: ComposerOptions };
@@ -20,6 +20,18 @@ describe('page', () => {
     expect(sections.length).toBe(10);
     expect(document.querySelectorAll('.line').length).toBeGreaterThan(20);
     expect(location.hash).toContain('genre=waltz');
+
+    expect(composer.options.swing).toBeCloseTo(.15);
+    expect((document.getElementById('sing') as HTMLInputElement).checked).toBe(false);
+    expect((document.getElementById('level') as HTMLInputElement).value).toBe('62');
+    expect((document.getElementById('theme') as HTMLInputElement).value).toBe('river song');
+    const level = document.getElementById('level') as HTMLInputElement;
+    level.value = '104';
+    level.dispatchEvent(new Event('change'));
+    const link = new URLSearchParams(location.hash.slice(1));
+    expect(link.get('level')).toBe('104');
+    expect(link.get('band')).toBe('0.47');
+    expect(link.get('sing')).toBe('0');
 
     // Simulate the composer starting and playing its first verse.
     const score = compose(composer.options);

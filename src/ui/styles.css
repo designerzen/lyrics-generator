@@ -285,3 +285,7 @@ body.playing .line.active .scheme { outline: 1px solid var(--emo); }
 .vocal-strip, .vocal-strip label { display: flex; align-items: center; gap: 8px; }
 .vocal-strip { flex-wrap: wrap; gap: 8px 20px; padding: 10px 18px; font-size: .85rem; border-bottom: 1px solid var(--line); }
 .vocal-strip input { width: auto; accent-color: var(--accent); margin: 0; padding: 0; }
+.pronunciation summary { cursor: pointer; color: var(--accent); }
+.pronunciation[open] { flex-basis: 100%; }
+.pronunciation label { margin-top: 8px; }
+.pronunciation #sounds { width: 100%; padding: 8px; margin: 6px 0; }
